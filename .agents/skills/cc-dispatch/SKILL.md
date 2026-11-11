@@ -10,6 +10,23 @@ work that benefits from delegation, including parallel tasks with distinct file
 ownership. A small task may stay in the main session. Do not launch review unless
 the user requests it. Main-session implementation checks remain ordinary tests.
 
+Where the workspace lists extensions, a planner, worker, or reviewer brief
+carries its stage's instruction files in an `# Extensions` section. The
+coordinator still runs the stage's `extension hooks` itself and reports their
+results with the role's. Scripts are always run by the coordinator through
+`extension hooks`, never by a role.
+
+An extension may add roles named `x-<extension>-<role>`; `extension list` shows
+them. Dispatch one on a person's request, or for a stage it declares, under the
+same rules as a shipped role: `--role x-<extension>-<role>`, with `--plan` for
+one with edit access. Its brief carries its own limits; pass it unmodified like
+any other, and report its result as the specification's `report` says, under
+the headings it returns. Look for the
+plan's branch in the repository the plan names, not the workspace's own.
+A read-only extension role is still not a verifier during execution:
+running one there needs an override the workspace allowed, and without one it
+runs only when a person asks.
+
 Read `.context-circuit/docs/agents.md` for the current host's settings mechanism.
 Use `agent settings` to resolve the tiering in force: the shared
 `.context-circuit/role-tiering.yaml`, with any host/role this machine overrode in
@@ -19,7 +36,8 @@ the maintainer. Honor explicit user settings; never infer model quality order or
 silently escalate.
 
 Initialization installs role definitions for every host. Run setup again after
-settings change, or in a clone, where the ignored definitions never arrived:
+settings change, in a clone, where the ignored definitions never arrived, or when
+an extension command or `status` returns `setup_required`:
 
 ```sh
 sh <root>/.context-circuit/cli agent setup
@@ -36,7 +54,7 @@ For each bounded task, obtain its dispatch specification:
 
 ```sh
 sh <root>/.context-circuit/cli --json agent dispatch \
-  --host <host> --role <explorer|planner|worker|reviewer> \
+  --host <host> --role <explorer|planner|worker|reviewer|x-extension-role> \
   --plan <plan-id> --repo <repo-id> --path <actual-working-directory>
 ```
 
@@ -180,7 +198,28 @@ they share the codebase and must preserve other agents' edits. Wait for results,
 then integrate in dependency order and report what they reported. Nothing appends
 a progress log to the plan; completion is a person's request and carries the
 result. Preserve interrupted work. Do not create automatic repair loops, nested
-agent chains, execution records, or delivery side effects.
+agent chains, execution records, or delivery side effects. The one exception is
+a `repair-loop` override this workspace allowed, which `after implement`
+returns. Asked to run a loop or verifier nobody allowed, run nothing: say it is
+not allowed here and give the person the `extension override` command, which
+you run only when they ask for the allowance itself.
+
+## A repair loop under an allowed override
+
+You run every round; the verifier and the worker never dispatch each other.
+
+1. Dispatch the override's `verifier` with `--plan`, `--override repair-loop`,
+   and `--round 1`.
+2. Clean: report "clean after N rounds".
+3. Findings with rounds left: dispatch a worker with the findings as `--task`,
+   `--override repair-loop`, and the same `--round`, then the verifier with
+   the next round.
+4. Findings in the last round: stop, and give them to the person.
+
+A finding outside the plan's outcome is reported, not fixed. Where the host
+cannot spawn an agent, run no loop and say the override needs one that can.
+`.context-circuit/docs/customization.md` covers the other overrides and the
+report.
 
 **Do not re-run a worker's checks or re-read its diff to satisfy yourself.** The
 worker reports the commands it ran and their real outcome; read that report and

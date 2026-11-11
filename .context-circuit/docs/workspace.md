@@ -10,6 +10,7 @@ the shared instruction and folders alongside these small records:
 | .context-circuit/role-tiering.yaml | Per-host role model and effort preferences | Yes |
 | .context-circuit/role-tiering.local.yaml | This machine's overrides of those preferences | No |
 | workspace.yaml | Version, name, purpose, the workspace's own repository, repository IDs with their URL and default branch, borrowed knowledge repositories, an optional knowledge review threshold, relationships | Yes |
+| extensions.yaml | Optional: the extensions this workspace uses, in hook order, each with its source, repositories, settings, and member switches; absent in a workspace that uses none | Yes |
 | members.yaml | Member ID to display name, allocation band, optional record language and tone, and optional informational roles; lists at least one member | Yes |
 | .context-circuit/ids/MEMBER.yaml | One member's permanent intent and plan ID reservations | Yes |
 | intent/iNNN-slug.md | Intent content, created_by, created_at, approved_at, approval note, linked plans | Yes |
@@ -21,6 +22,7 @@ the shared instruction and folders alongside these small records:
 | member.local.yaml | Active member ID on this machine; written by init, and by member use on every other machine | No |
 | repositories.local.yaml | This machine's workspace checkout, repository ID to its checkout path and base branch, and each borrowed knowledge repository's checkout path | No |
 | .context-circuit/local/worktrees.yaml | Optional plan/worktree associations | No |
+| .context-circuit/local/extensions/ | Remote extension sources this machine fetched, one folder per extension and commit | No |
 | .context-circuit/local/write.lock | OS-managed edit lock | No |
 | repositories/, .worktrees/ | Local Git working copies | No |
 
@@ -74,6 +76,15 @@ all report `base_branch` beside the branch currently checked out. Read the base
 from one of those rather than from `workspace.yaml`, whose `default_branch` is
 the repository's default and not what this machine delivers to.
 
+## Extensions
+
+`extensions.yaml` sits at the root beside `workspace.yaml` and is workspace
+data: `extension` commands write it, a person edits its settings, and no
+template update creates or changes it. It is a separate file because
+`workspace.yaml` is decoded strictly, and a key an older CLI does not know would
+break it. `.context-circuit/docs/extensions.md` describes the entries, the
+manifest an extension folder holds, and what each hook point returns.
+
 ## The workspace's own repository
 
 The shared records travel through the Git repository carrying the workspace
@@ -124,7 +135,7 @@ means English.
 | What is written | In what language |
 | --- | --- |
 | An intent or a plan | its author's recorded language, English where none is |
-| An approval or completion note | exactly what the person said |
+| An approval or completion note | the record's language: the decision stated faithfully, not the person's reply pasted in |
 | `context/` notes, the catalog, the glossary | English, always |
 | Anything written inside a repository | that repository's convention, English where it states none |
 | A record's headings and field names | English, always |
@@ -140,8 +151,21 @@ language is written in, as one line of prose — `semi-formal; keep technical
 terms in English` — quoted into the instruction that writes a record rather than
 parsed. It exists because naming a language decides the words and not how they
 are put together, and an agent composing in English and translating produces
-prose that is grammatical and formal in a way nobody chose. Unset leaves the
-general composition guidance in `cc-intent` to decide.
+prose that is grammatical and formal in a way nobody chose. The tone covers the
+conversation around a record as well as the record, and never knowledge.
+
+The product names four presets. `member tone --preset NAME` records the
+preset's line, which starts with its name so an agent recognizes it even after
+its wording changes, in the same field a line of the team's own fills. A member
+with no tone is written for as `colleague`. The `cc-writing` skill carries what
+each register means in English and in Bahasa Indonesia.
+
+| Preset | Line recorded in `members.yaml` |
+| --- | --- |
+| `colleague` | `colleague: semi-formal, the way you'd explain it to a teammate; technical terms as the team says them` |
+| `casual` | `casual: chat register, short and relaxed; still complete sentences` |
+| `formal` | `formal: for managers or people outside the team; no slang or contractions, still plain` |
+| `non-technical` | `non-technical: for readers who don't read code; goal, non-goals and questions say what people will see or can do, and the rest stays technical for the team` |
 
 `agent dispatch` names the record author's language in the brief and states that
 what goes into the repository is English. That boundary lives in the brief
@@ -247,7 +271,8 @@ every changing command is refused, and the agent declines changing requests;
 reading still works. Add the member to the roster with a band if nobody has,
 select them, run
 `workspace connect`, obtain each repository, and run `agent setup` to write the
-role definitions, which are gitignored and so never arrive with the clone.
+role definitions and any extension skills, which are gitignored and so never
+arrive with the clone.
 
 Working copies belong under `repositories/<id>`, which the shipped `.gitignore`
 excludes. `repo clone` takes no `--url` for an ID the workspace already

@@ -86,6 +86,10 @@ git -C <worktree> push --set-upstream origin cc/p0001/api
 gh pr create --base <base_branch> --head cc/p0001/api --title "..." --body "..."
 ```
 
+With extensions on, run `extension hooks --stage deliver --when before --plan ID --repo ID`
+only after the person has authorized this delivery, and `--when after` once the
+request is open. A hook never stands in for that authorization.
+
 Confirm the work is committed and pushed first. Uncommitted work is not delivered
 by a request, and a worker that reported without committing left nothing to open.
 
@@ -108,3 +112,9 @@ This applies only inside one such run. A plan from a separate intent, or one
 whose predecessor has already merged, has no predecessor branch to target: it is
 delivered against the base branch like any other. Most delivery is this case —
 one plan, finished and merged, then the next.
+
+## After it merges
+
+When the person says a request merged, follow `.agents/skills/ff/SKILL.md`: it
+offers, in one reply, to fast-forward the base branches that request targeted
+and to mark the plans it carried completed.

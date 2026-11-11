@@ -11,18 +11,24 @@ It is written for a person to read and approve.
 Write it in the language recorded for the active member in `members.yaml`, and
 in English where none is. Approval is the product's central gate, and a person
 can only approve an outcome they actually understand; an intent they skim in a
-second language is a gate in name only. Record their approval in the words they
-used rather than a translation of them. Identifiers and the project's own domain
+second language is a gate in name only. Record their approval in the same language
+as the record, stating the decision faithfully (what was approved, answers to open
+questions, conditions, extra asks) rather than pasting their reply, which may be in
+the language of the conversation. Identifiers and the project's own domain
 vocabulary keep their form whatever language the prose is in, and the slug stays
 a lowercase ASCII slug.
 
-## Writing in a language that is not English
+Where `status` reports `extensions` on for you, run
+`extension hooks --stage intent --when before` before writing the body, and
+`extension hooks --stage intent --when after --intent ID` once it is written;
+`.context-circuit/docs/extensions.md` says how to follow what they return.
 
-A recorded language settles which words a record uses and nothing about how they
-are put together. Composing in English and translating produces prose that is
-grammatical and wrong in register — stiff, formal, and formal in a way nobody
-chose, because words that are neutral in English land as bureaucratic once
-carried across literally.
+## How it reads
+
+Write the intent, and the chat that presents it, following
+`.agents/skills/cc-writing/SKILL.md`. It carries how to compose in the member's
+language rather than translating into it, the register their `tone` names, and
+how to put a decision to a person.
 
 **The record's structure stays English whatever the prose is.** The headings —
 `Goal`, `Non-goals`, `Constraints`, `Success criteria`, `Repository scope`,
@@ -30,25 +36,6 @@ carried across literally.
 they are named in the language table for that reason. Translating one makes two
 members produce differently-shaped records, and a translation that varies per
 session is not a field name.
-
-Then compose in that language rather than into it:
-
-- **Let the sentence structure follow the target language.** Do not carry
-  English clause order or sentence length across. A sentence that hinges on
-  `, so` in English is often two sentences elsewhere.
-- **Prefer the verb where English would nominalize.** "No change to how the
-  current quarter is determined" is ordinary English and heavy almost everywhere
-  else.
-- **Technical vocabulary keeps the form engineers in that language actually
-  say**, which is usually the English word. Translating `refresh`, `cache`, or
-  `deploy` into a native equivalent produces manual-register prose, not clearer
-  prose. Be consistent: half-translated technical vocabulary reads worse than
-  either choice made whole.
-- **Names are quoted, never translated**, in either direction, as always.
-
-Where the member records a `tone` in `members.yaml`, follow it; it is that
-team's own answer and it overrides the guidance above. A workspace writing
-Bahasa Indonesia might record `semi-formal; keep technical terms in English`.
 
 ## Ground it first
 
@@ -96,11 +83,14 @@ implementation question belongs in the plan, not here.
 
 The record is in its author's language; the conversation is not. Present the
 intent, its open questions, and everything you say around them in the language
-the person is writing to you in, even when the record itself is in another.
+the person is writing to you in, even when the record itself is in another. The
+member's tone covers that conversation too, as
+`.agents/skills/cc-writing/SKILL.md` describes.
 
 ## After approval
 
-Record the person's approval in their own words. `record approve` returns
+Record the person's approval as a decision in the record's language, not a paste
+of their reply. `record approve` returns
 `planning_recommended`: confirm the approval, recommend creating plans as the
 next step, and stop. Planning starts when the person asks for it, which may be
 in the same request that approved the intent; then go straight on through
@@ -110,6 +100,9 @@ In a Git workspace approval also returns `commit_recommended`, naming the
 intent and ID files it left uncommitted. Ask the person once whether to commit
 and push them, or commit only; their answer is the authorization, and a refused
 push is handled as `AGENTS.md` says under delivery.
+
+With extensions on, run `extension hooks --stage approve --when before --intent ID`
+just before `record approve`, and follow the `extensions` list approval returns.
 
 ## What belongs here and what does not
 

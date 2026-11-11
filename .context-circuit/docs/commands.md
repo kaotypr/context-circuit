@@ -33,6 +33,8 @@ sh .context-circuit/cli status
 sh .context-circuit/cli member add --id alex --name Alex --band 2
 sh .context-circuit/cli member band --id alex --band 3
 sh .context-circuit/cli member language --id alex --language 'Bahasa Indonesia'
+sh .context-circuit/cli member presets
+sh .context-circuit/cli member tone --id alex --preset colleague
 sh .context-circuit/cli member tone --id alex --tone 'semi-formal; keep technical terms in English'
 sh .context-circuit/cli member roles --id alex --role maintainer --role docs
 sh .context-circuit/cli member use --id alex
@@ -46,9 +48,12 @@ sh .context-circuit/cli repo remote --id api --url GIT_URL --default-branch main
 sh .context-circuit/cli repo relate --from web --to api --description 'Consumes the API'
 sh .context-circuit/cli repo inspect --id api
 sh .context-circuit/cli repo fetch --id api --remote origin
+sh .context-circuit/cli repo sync
+sh .context-circuit/cli repo sync --id api --id web
 sh .context-circuit/cli workspace connect --base main
 sh .context-circuit/cli workspace base --branch development
 sh .context-circuit/cli workspace remote --url GIT_URL --default-branch main
+sh .context-circuit/cli workspace sync
 sh .context-circuit/cli knowledge clone --id core-service-knowledge --url GIT_URL
 sh .context-circuit/cli knowledge connect --id core-service-knowledge --path ../core-service-knowledge --index index.md
 sh .context-circuit/cli knowledge sync --id core-service-knowledge
@@ -68,6 +73,35 @@ or diverged checkout is reported and left exactly as it is, and nothing is ever
 merged, reset, or discarded. Obtaining one disables its push URL and every sync
 reasserts that, so an edit made here fails rather than half-succeeding —
 improvements go upstream from a separate checkout.
+
+`repo sync` does the same for this machine's base branches: it fetches, then
+fast-forwards each named repository's `base_branch`, or every bound one's with
+no `--id`, to its upstream or `origin/<base>`. It never switches a checked-out
+branch, merges, rebases, resets, stashes, or discards. A base checked out in the
+bound checkout moves only when no uncommitted change is in the way; one checked
+out nowhere has its ref moved in place; one checked out in another worktree is
+left for that worktree. It runs only on the person's word — `/ff`, or a yes to
+the after-merge offer — and reports one entry per repository:
+
+| Status | What it means; nothing moved unless `updated` |
+| --- | --- |
+| `updated` | fast-forwarded; `from`, `to`, and `commits` say how far |
+| `current` | already at its counterpart |
+| `ahead` | local commits not yet delivered, nothing to take |
+| `diverged` | both sides have commits; left for a person |
+| `blocked` | uncommitted changes in the way, listed in `changes` |
+| `checked-out-elsewhere` | another worktree has the base checked out; `detail` names it |
+| `no-local-branch` | the checkout has no branch by the base's name |
+| `no-upstream` | no upstream and no `origin/<base>` after fetching |
+| `unreachable` | the fetch failed; Git's message is the `detail` |
+| `unbound` | not connected on this machine |
+
+One repository's status never stops the rest, and the command exits 0 whenever
+it ran; an unknown `--id` refuses the whole call before anything is fetched.
+`workspace sync` does the same for the workspace's own repository, more
+strictly: any uncommitted path, tracked or untracked, reports `dirty` with the
+paths and fetches nothing. Once it moved it returns `check_recommended`, and
+`cli_version_changed` (`from`, `to`) when the pinned CLI version moved with it.
 
 Records:
 
@@ -108,6 +142,17 @@ knowledge to reconcile. An unknown repository is refused rather than answered
 with an empty list, because nothing to reconcile and nothing found read the
 same.
 
+`member presets` lists the tone presets, and `member tone --preset NAME` records
+the chosen preset's line in `members.yaml`, the same field `--tone` fills with a
+line of the team's own. `--preset`, `--tone`, and `--clear` are exclusive, and an
+unknown preset name is refused with the valid ones. A member with no tone is
+written for as `colleague`. The lines each preset records:
+
+- `colleague: semi-formal, the way you'd explain it to a teammate; technical terms as the team says them`
+- `casual: chat register, short and relaxed; still complete sentences`
+- `formal: for managers or people outside the team; no slang or contractions, still plain`
+- `non-technical: for readers who don't read code; goal, non-goals and questions say what people will see or can do, and the rest stays technical for the team`
+
 Every member holds a band, and `member add` requires `--band`; without it, it
 refuses and names the next free band. A member holding band N allocates intents
 from `N*100` and plans from `N*1000`, so band 2 writes `i200` and `p2000`. Band 0
@@ -128,8 +173,9 @@ archived records to either. Scripts that relied on the old full listing pass
 `--all`. With no member selected, `record list` lists every record and says so
 in a `notice:` on stderr. `status` opens with `my_work`, the active member's own
 open work: `awaiting_approval` (intents not approved), `approved_without_plans`,
-`open_plans` (plans not completed), each an `id` and `path`, and
-`unarchived_finished`, the count of their finished records not archived yet. A
+`open_plans` (plans not completed), each an `id` and `path`, an open plan
+also listing the `worktrees` this machine prepared for it with their
+`repository`, `path`, and `branch`, and `unarchived_finished`, the count of their finished records not archived yet. A
 record is finished when it is a completed plan, or an approved intent whose
 plans are all completed. Nobody else's records are counted, and `my_work` is
 absent while no member is selected; a record it cannot read becomes an issue.
@@ -218,7 +264,8 @@ command's result changes shape. The notice names every shared file the command
 changed, from what actually changed: `workspace.yaml`, the ID files written or
 removed, and `members.yaml` when the command changed it, as `member band` does.
 Records the command writes are in its own result. `status`, `check`, the other reading commands,
-`repo fetch`, which changes only Git refs in a bound checkout, and `record delete`
+`repo fetch` and `repo sync`, which change only Git state in a bound checkout,
+`workspace sync`, and `record delete`
 without `--confirm` never split. Nor do a few refusals
 checked before the split: `member add` without `--band`, a malformed `member
 roles` call, and a confirmed `record delete` its preview would refuse. A refusal
@@ -275,7 +322,7 @@ are repeatable. Creation reserves IDs and links a new plan from its intent when
 `--intent` is supplied. Otherwise it creates a standalone plan folder.
 Approval and completion notes require the actual corresponding user decision.
 Approval records the instant in the intent's frontmatter `approved_at` and appends
-the person's words under a heading carrying the same instant; an unapproved
+the decision, in the record's language, under a heading carrying the same instant; an unapproved
 intent has no such field. It records a decision and never establishes one, and
 commands do not independently authorize anything. Approval returns
 `planning_recommended`, a recommendation to put to the person rather than a duty
@@ -331,6 +378,41 @@ predecessor's branch — adjust them yourself once that work is merged and its
 branch is gone. The report is advice: it runs, merges, and reserves nothing, and
 `shares_repository_with` reflects repositories, not paths.
 
+Extensions, in a workspace that lists them in `extensions.yaml`:
+
+```sh
+sh .context-circuit/cli extension list
+sh .context-circuit/cli extension hooks --stage implement --when before --plan p0001 --repo api
+sh .context-circuit/cli extension add --id parity --path extensions/parity --repo api
+sh .context-circuit/cli extension sync
+```
+
+`extension hooks` resolves one hook point for a stage the CLI does not fire and
+returns an `extensions` list of blocks: the instruction files to follow, the
+scripts that ran under `ran`, each-time scripts waiting for the person under
+`confirmation_required` with the `confirm` command to run on their yes, every
+extension skipped and why, and `stopped`, which goes to the person. A script
+runs only after `extension allow --id ID`, which only the person asks for,
+allowed its exact version on this machine; `allow` shows the scripts and runs
+nothing. A `before` script that stops a CLI-fired stage leaves the command
+unrun, exiting 1.
+`record approve`, `worktree prepare`, `record complete`, and `record archive` return the
+same list for their own stage when something applied, and `hooks` refuses their
+`after` point. `worktree prepare` also returns `next`, the two `extension hooks
+--stage implement` commands for that worktree, when an extension applies there. `extension` commands that change `extensions.yaml` happen only on
+request and return no `commit_recommended`. `status` reports `extensions` with
+how many are listed and on for you, and `check` lists a remote this machine has
+not fetched under `unchecked`, apart from `issues`, without failing.
+`extension override --id ID --allow NAME [--rounds N]`, or `--revoke NAME`,
+allows or revokes one of the four overridable defaults for an extension, only
+on the person's request. An allowed override comes back from `extension hooks`
+under `overrides`, `status` lists each one, and
+`.context-circuit/docs/customization.md` describes them.
+`--stage` also takes a named stage, `<extension>/<stage>`, which a skill an
+extension ships declares and runs itself; `status` lists them under
+`named_stages`, and `agent setup` installs those skills.
+`.context-circuit/docs/extensions.md` is the full reference.
+
 Worktrees:
 
 ```sh
@@ -365,7 +447,7 @@ reported in `sync_required`, and so is an explicit `--start` naming a local bran
 that is behind its remote-tracking branch or has diverged from it: the worktree
 still starts from the local branch, and `sync_required` gives the counts, how to
 start from the remote instead (`--start origin/<branch>`), and that `repo fetch`
-updates the remote ref. A start ahead of its remote, a remote-tracking ref, or a
+updates the remote ref; `repo sync` brings the local base up to date instead. A start ahead of its remote, a remote-tracking ref, or a
 commit is not questioned.
 
 `check` reports findings as an `issue` and the `resolve` that discharges it:
@@ -443,7 +525,10 @@ Settings default to host inheritance. `agent setup` applies settings to native
 agent files for every host unless `--host` narrows it, because one workspace is
 opened in several; the host may need to reload them. Initialization runs it, so a
 new workspace needs it again only after `agent configure` or in a fresh clone,
-where the ignored definitions never arrive. Setup also adds Claude Code's
+where the ignored definitions never arrive, or when an extension command or
+`status` returns `setup_required` because the extension roles on for this member
+changed. Its result lists the files `written`, and the extension definitions
+`removed` or `kept` because a person edited them. Setup also adds Claude Code's
 `attribution` setting, turning its commit and pull request trailers off, to the
 gitignored `.claude/settings.local.json` when that key is absent, and keeps
 everything else in the file. `agent dispatch` returns the
@@ -453,6 +538,8 @@ a reviewer's diff and criteria, or the one slice a worker owns when several shar
 a plan. A planner is dispatched against a whole intent and refuses it. A worker
 owning its whole plan needs none, and a brief carries no task section when none
 was given. For a reviewer, `--review-requested` represents a real user request.
+`--override NAME`, with `--round N` where it has rounds, dispatches a step an
+allowed override needs and is refused for any other.
 No CLI command launches an LLM or treats a dispatch specification as evidence of
 completion.
 
@@ -461,7 +548,9 @@ host's native role file, and `setup_required` naming the exact `agent setup` run
 when that file is absent. Role files are host-local and gitignored, so a workspace
 that never ran setup on this host names an agent type the host cannot resolve. It
 is a report, not a refusal: the prompt remains complete, so a live spawn tool can
-still carry it when native roles are unavailable.
+still carry it when native roles are unavailable. For an extension role that declares
+`returns` headings, `report` says to pass its result on to the person under those
+headings, in order.
 
 The returned `prompt` is the complete brief and is launched unmodified: it opens
 with the working directory, then ownership, then the quoted record, then the task,

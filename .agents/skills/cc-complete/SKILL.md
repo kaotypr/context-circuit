@@ -6,7 +6,8 @@ description: Mark Context Circuit plans completed and reconcile the durable prod
 # Mark a plan completed
 
 Delivery does not mark a plan done. Completion happens when a person explicitly
-asks for it, and it is two acts, not one: append a short completion note to each
+asks for it — and a yes to the after-merge offer in `.agents/skills/ff/SKILL.md`
+is that request for the plans it named — and it is two acts, not one: append a short completion note to each
 record, **and** reconcile the durable product knowledge those plans changed. The
 request is finished only when both are done.
 
@@ -14,10 +15,12 @@ request is finished only when both are done.
 sh <root>/.context-circuit/cli --json record complete --id p0001 --text 'User requested completion.'
 ```
 
-Write the note in the words the person used, including their language. It
-records that someone asked for this, so a translation of it is a paraphrase of
-evidence rather than a tidier form of it. The knowledge reconciled afterwards is
-English regardless.
+Write the note in the plan's language, stating what the person asked for rather
+than pasting their reply, which may be in the language of the conversation. How
+the note reads follows `.agents/skills/cc-writing/SKILL.md`, in the member's
+tone, and the tone never changes what the person asked for. The knowledge
+reconciled afterwards is English regardless, and the hand-over is a clean one:
+that writing follows `.agents/skills/cc-knowledge/SKILL.md`, with no tone.
 
 The command stamps `completed_at` in the plan's frontmatter. Its result carries
 `completed`, the ID of the plan it marked, the catalog entries scoped to that plan's
@@ -26,6 +29,11 @@ In a Git workspace it also carries `commit_recommended`, the plan, intent, and I
 files left uncommitted: ask the person once whether to commit and push them, or
 commit only. Their answer authorizes that and nothing more; a refused push is
 handled as `AGENTS.md` says under delivery. Completion reporting success is the record written, not the request finished.
+
+Where any apply, `record complete` and `record archive` also return an
+`extensions` list for their stage; follow it as
+`.context-circuit/docs/extensions.md` says, and carry the results into the
+completion note.
 
 ## Judge, do not rewrite
 

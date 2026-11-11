@@ -49,7 +49,11 @@ selected with `member use`. Someone new is added with a readable ID, their name,
 and a band: offer the `next_band` that `status` reports and let them confirm it
 or pick another nobody holds, and ask what roles they contribute in, which they
 may skip. Then select them. Take their answer as given;
-nothing verifies it. Once selected, return to the request they made.
+nothing verifies it. Once selected, return to the request they made. In the
+report that closes that request, mention the tone presets `member presets` lists
+as something they can pick later; it is an offer, never a question that holds up
+the request, and skipping it leaves the tone unset, which is written for as
+`colleague`.
 
 Unless the request says otherwise, put checkouts under `repositories/<id>`,
 which is gitignored and is where the workspace expects its working copies.
@@ -139,6 +143,19 @@ never resolve it by resetting or discarding. It is read-only here — the push U
 is disabled — so an improvement is a merge request in that repository, from a
 separate checkout of it. `.agents/skills/cc-knowledge/SKILL.md` carries what may
 and may not be done with what it says.
+
+## Extensions
+
+Add, update, switch, and remove extensions only on a person's request, through
+the `extension` commands `.context-circuit/docs/extensions.md` lists. They change
+`extensions.yaml`, which the person commits as any shared file; settings are
+edited there by hand and never hold a credential. On a new machine,
+`extension sync` fetches the remote ones. When an extension command returns
+`setup_required`, the extensions on for this member declare roles or skills
+this machine has not installed, or no longer declare ones it has: run the
+`agent setup` call it names, and say the host may need to reload its agent
+definitions and skills. An extension's skills appear, as `x-<extension>-<skill>`,
+only after `agent setup` has run.
 
 ## Describe the workspace's own repository
 
@@ -234,14 +251,16 @@ sh <root>/.context-circuit/cli member language --id ID --language 'Bahasa Indone
 ```
 
 Unset means English. Knowledge is English whatever this says — a note outlives
-the member who wrote it — and an approval or completion note keeps the words the
-person actually used. The brief a worker receives names this language and tells
+the member who wrote it — and an approval or completion note is written in the record's
+language, stating the decision rather than quoting the person's reply. The brief a worker receives names this language and tells
 it that what goes into the repository is English, because a worker works under a
 repository's instructions and never reads these.
 
 Beside it, a member may record the register that language is written in:
 
 ```sh
+sh <root>/.context-circuit/cli member presets
+sh <root>/.context-circuit/cli member tone --id ID --preset casual
 sh <root>/.context-circuit/cli member tone --id ID --tone 'semi-formal; keep technical terms in English'
 sh <root>/.context-circuit/cli member tone --id ID --clear
 ```
@@ -249,10 +268,14 @@ sh <root>/.context-circuit/cli member tone --id ID --clear
 One line of prose, quoted into the instruction that writes a record rather than
 parsed. Naming a language settles which words a record uses and nothing about
 how they are put together, and an agent that composes in English and translates
-produces prose that is grammatical and formal in a way nobody chose. Record it
-when a team knows the register it wants; unset leaves the general composition
-guidance in `.agents/skills/cc-intent/SKILL.md` to decide. Ask the member for
-the wording rather than inventing a register on their behalf.
+produces prose that is grammatical and formal in a way nobody chose. The product
+names four presets, colleague, casual, formal, and non-technical, and
+`member presets` lists each with the line it records; `--preset` records that line,
+which starts with the preset's name. A team may write its own line instead.
+Unset is written for as `colleague`, and `.agents/skills/cc-writing/SKILL.md`
+carries what each register means. Let the member choose, and ask them for the
+wording of a line of their own rather than inventing a register on their
+behalf.
 
 ## The roles a member contributes in
 
