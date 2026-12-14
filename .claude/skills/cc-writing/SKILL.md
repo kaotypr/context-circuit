@@ -1,7 +1,6 @@
 ---
 name: cc-writing
-description: Write intents, plans, notes, and the chat around them so a person can read and decide on them, in the member's language and tone.
+description: Write every reply and record in the member's language and tone, with the turn contract: what happened, what is true now by environment, and one decision with a suggestion.
 ---
 
-Read and follow the canonical workspace skill at
-`.agents/skills/cc-writing/SKILL.md`.
+Read and follow the workspace skill at `.cc/skills/cc-writing/SKILL.md`.
