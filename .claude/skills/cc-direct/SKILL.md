@@ -1,7 +1,6 @@
 ---
 name: cc-direct
-description: Make a Context Circuit change directly in a bound checkout, bypassing intent and planning at a person's request.
+description: Make a small, already-specific change on a task-named branch with no task folder, when the person said yes to the direct path.
 ---
 
-Read and follow the canonical workspace skill at
-`.agents/skills/cc-direct/SKILL.md`.
+Read and follow the workspace skill at `.cc/skills/cc-direct/SKILL.md`.
